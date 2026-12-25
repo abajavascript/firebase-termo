@@ -34,8 +34,13 @@ function listEntryMac(value) {
   return '';
 }
 
+const LIGHT_DEVICE_TYPES = ['esp32-smart-light'];
+
+// Any controller can publish ip, so ip says nothing about the type. A light controller without
+// diagnostics is recognized by its relay reading in sensors/{id}/last, see applyRelayReading.
 function listEntryIsLight(value) {
-  return !!(value && typeof value === 'object' && Object.prototype.hasOwnProperty.call(value, 'ip'));
+  const type = value && value.diagnostics && value.diagnostics.deviceType;
+  return typeof type === 'string' && LIGHT_DEVICE_TYPES.indexOf(type.trim().toLowerCase()) >= 0;
 }
 
 function normalizeRelayString(raw) {

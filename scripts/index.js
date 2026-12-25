@@ -85,7 +85,12 @@ const setupSensors = (data) => {
 
     Object.keys(data).sort((a, b) => (data[a].position || 1 << 20) - (data[b].position || 1 << 20)).forEach(sensorId => {
       // Object.keys(data).forEach(sensorId => {
-      if (sensorsDataArray.find(sensorData => sensorData.sensorId == sensorId)) return;//skip already added Sensors
+      const existing = sensorEntry(sensorId);
+      if (existing) {//already added Sensors only take new list data
+        if (!existing.isLight && listEntryIsLight(data[sensorId])) ensureLightCard(existing);
+        renderDeviceInfo(existing, data[sensorId]);
+        return;
+      }
       console.log(`Sensor ${sensorId} will be added to DOM`);
       const sensorMac = commandKey(sensorId, listEntryMac(data[sensorId]));
       const li = createSensorLiElement(sensorId, sensorMac);
@@ -101,9 +106,13 @@ const setupSensors = (data) => {
         ]
       };
       sensorsDataArray.push(sensorData);
+      renderDeviceInfo(sensorData, data[sensorId]);
+      if (listEntryIsLight(data[sensorId])) ensureLightCard(sensorData);
       //add data listeners for sensor
       db.ref('sensors/' + sensorId + '/last').on('value', snapshot => {
         sensorSummaryDataReceived(sensorId, { last: snapshot.val() }, li);
+        //the first reading tells a light from a thermometer, so the chart waits for it
+        if (!sensorData.isLight && sensorData.chartDay == null) loadChartDay(sensorData, new Date());
       });
       db.ref('sensors/' + sensorId + '/info').on('value', snapshot => {
         sensorSummaryDataReceived(sensorId, { info: snapshot.val() }, li);
@@ -111,10 +120,6 @@ const setupSensors = (data) => {
       db.ref('sensors/' + sensorId + '/start').on('value', snapshot => {
         sensorSummaryDataReceived(sensorId, { start: snapshot.val() }, li);
       });
-
-      if (listEntryIsLight(data[sensorId])) ensureLightCard(sensorData);
-      else loadChartDay(sensorData, new Date());
-
 
     });
 
@@ -196,6 +201,11 @@ function createSensorLiElement(sensorId, sensorMac) {
             <button type="button" class="btn-small waves-effect waves-light schedule-add">Додати</button>
             <button type="button" class="btn-small waves-effect waves-light schedule-save">Зберегти розклад</button>
           </div>
+        </div>
+        <div class="device-info">
+          <p class="device-info-heading">Device Information</p>
+          <p class="device-info-empty">Пристрій ще не передав IP або діагностику.</p>
+          <div class="device-info-groups"></div>
         </div>
       </div>
   `;

@@ -706,6 +706,122 @@ body.is-sorting {
   }
 }
 
+.device-info {
+  border-top: 1px solid #e0e0e0;
+  margin-top: 12px;
+  padding-top: 12px;
+}
+
+.device-info-heading {
+  margin: 0 0 4px;
+  font-weight: 600;
+}
+
+.device-info-empty {
+  margin: 0;
+  color: #757575;
+  font-size: 0.85rem;
+}
+
+.device-info-empty[hidden] {
+  display: none;
+}
+
+.device-info-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 10px 24px;
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.info-group {
+  min-width: 0;
+}
+
+.info-group h6 {
+  margin: 0 0 2px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #616161;
+}
+
+.info-group dl {
+  margin: 0;
+}
+
+.info-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.info-row dt {
+  flex: none;
+  color: #757575;
+}
+
+.info-row dd {
+  margin: 0;
+  min-width: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.info-copy {
+  border: 0;
+  background: transparent;
+  color: #616161;
+  cursor: pointer;
+  margin: -6px -6px -6px 0;
+  padding: 6px;
+  line-height: 0;
+  vertical-align: middle;
+}
+
+.info-copy .material-icons {
+  font-size: 16px;
+}
+
+.info-copy:focus-visible {
+  outline: 2px solid #1976d2;
+}
+
+.info-usage {
+  margin: 2px 0 4px;
+}
+
+.info-usage-caption {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.info-usage-track {
+  height: 6px;
+  border-radius: 3px;
+  background: #e0e0e0;
+  overflow: hidden;
+}
+
+.info-usage-fill {
+  height: 100%;
+  background: #43a047;
+}
+
+.usage-warn .info-usage-fill {
+  background: #f9a825;
+}
+
+.usage-high .info-usage-fill {
+  background: #e53935;
+}
+
+.usage-high b {
+  color: #b71c1c;
+}
+
 .rotate360 {
   animation-duration: 1s;
   animation-name: rotate360;
