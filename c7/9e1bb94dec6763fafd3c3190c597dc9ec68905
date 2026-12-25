@@ -1,0 +1,47 @@
+scripts/auth.js
+  s_d4a181990aa2f5::t_a45123c5b123c4 183,192
+scripts/time.js
+  s_d4a181990aa2f5::t_041dde117a6523 58-60,70,76-78,87-91
+index.css
+  s_d4a181990aa2f5::t_9e5d253768dc2f 838-1341
+README.md
+  s_d4a181990aa2f5::t_fed659ca575b18 13-23
+index.html
+  s_d4a181990aa2f5::t_e1844b9bd4dae0 146
+  s_d4a181990aa2f5::t_b3c9f83148d788 208
+scripts/ui/card.js
+  s_d4a181990aa2f5::t_bf4464a7b33681 7-9,15-23
+scripts/index.js
+  s_d4a181990aa2f5::t_c307d126d21232 660
+  s_d4a181990aa2f5::t_228ae79aa5a1a6 318,321,327,334-335,343
+  s_d4a181990aa2f5::t_e8c4b4b9ae09d5 683-686
+  s_d4a181990aa2f5::t_6c6ed25c1fd6ec 134
+  s_d4a181990aa2f5::t_fedc2e191a6903 611
+  s_d4a181990aa2f5::t_11cf41d833cb58 159
+  s_d4a181990aa2f5::t_bbca69a0a2ce43 211
+  s_d4a181990aa2f5::t_668da879a6ddff 48
+  s_d4a181990aa2f5::t_eb36292d37e685 297-298
+  s_d4a181990aa2f5::t_0064e1a94c90d1 368
+  s_d4a181990aa2f5::t_8ee2cd6c027a98 79
+  s_d4a181990aa2f5::t_b583ec4db8c8a5 93,114,118-119
+  s_d4a181990aa2f5::t_bb13946b7ac65c 225-226,228,230-234,249,252
+  s_d4a181990aa2f5::t_38aa54556b3b64 532
+scripts/energy.js
+  s_d4a181990aa2f5::t_bb2f30ed0ac81a 1-1530
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c79e1bb94dec6763fafd3c3190c597dc9ec68905",
+  "prompts": {},
+  "sessions": {
+    "s_d4a181990aa2f5": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "b9f6a6e3-eea8-4f14-b1fb-2ca09180c27c",
+        "model": "headless"
+      },
+      "human_author": "ABA JavaScript <abajavascript@gmail.com>"
+    }
+  }
+}
