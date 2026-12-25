@@ -836,3 +836,506 @@ body.is-sorting {
       transform: rotate(360deg);
     }
   }
+
+/* ---------- Esp32-Energy-Collector ---------- */
+
+.tile:not(.is-collector) .collector-summary,
+.tile:not(.is-collector) .collector-panel {
+  display: none;
+}
+
+.tile.is-collector .last-temp-value,
+.tile.is-collector .temp-row,
+.tile.is-collector .tile-body > .chart-nav,
+.tile.is-collector .tile-body > .chart-wrap,
+.tile.is-collector .relay-history,
+.tile.is-collector .light-panel {
+  display: none;
+}
+
+.collector-summary {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #37474f;
+}
+
+.collector-panel {
+  border-top: 1px solid #e0e0e0;
+  margin-top: 12px;
+  padding-top: 12px;
+}
+
+.collector-controls {
+  margin-bottom: 12px;
+}
+
+.collector-cmd-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.collector-live-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.collector-live-group label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #424242;
+  font-size: 0.85rem;
+}
+
+.collector-panel input[type="number"],
+.collector-panel input[type="text"] {
+  height: 32px;
+  margin: 0;
+  padding: 0 8px;
+  border: 1px solid #bdbdbd;
+  border-radius: 2px;
+  background: #fff;
+  box-sizing: border-box;
+}
+
+.collector-live-group input[type="number"] {
+  width: 4rem;
+}
+
+.collector-cmd-status {
+  margin-top: 6px;
+  font-size: 0.85rem;
+  min-height: 1.2em;
+  color: #616161;
+}
+
+.collector-cmd-status.cmd-pending {
+  color: #1565c0;
+}
+
+.collector-cmd-status.cmd-ok {
+  color: #2e7d32;
+}
+
+.collector-cmd-status.cmd-error {
+  color: #c62828;
+}
+
+.collector-cmd-status.cmd-warn {
+  color: #e65100;
+}
+
+.collector-empty,
+.collector-empty-inline {
+  margin: 4px 0 8px;
+  color: #757575;
+  font-size: 0.85rem;
+}
+
+.collector-devices {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.ble-card {
+  border: 1px solid #e0e0e0;
+  border-radius: 6px;
+  padding: 12px;
+  background: #fafafa;
+}
+
+.ble-head {
+  margin-bottom: 10px;
+}
+
+.ble-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.ble-name {
+  font-weight: 600;
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.ble-edit-name {
+  border: 0;
+  background: transparent;
+  color: #616161;
+  cursor: pointer;
+  padding: 2px 4px;
+  line-height: 0;
+}
+
+.ble-edit-name .material-icons {
+  font-size: 16px;
+}
+
+.ble-badge {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  background: #e3f2fd;
+  color: #1565c0;
+}
+
+.ble-ignored-badge {
+  background: #ffebee;
+  color: #b71c1c;
+}
+
+.ble-ignored-badge[hidden],
+.ble-name-editor[hidden] {
+  display: none !important;
+}
+
+.ble-name-editor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.ble-name-editor input[type="text"] {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.ble-meta {
+  margin-top: 2px;
+  font-size: 0.8rem;
+  color: #757575;
+  overflow-wrap: anywhere;
+}
+
+.ble-primary,
+.ble-kv-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+  gap: 8px;
+}
+
+.ble-atorch-extra {
+  margin-top: 8px;
+}
+
+.ble-metric {
+  background: #fff;
+  border: 1px solid #e0e0e0;
+  border-radius: 4px;
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ble-metric-label {
+  font-size: 0.75rem;
+  color: #757575;
+}
+
+.ble-metric-value {
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.ble-metric.metric-alert {
+  border-color: #ef9a9a;
+  background: #ffebee;
+}
+
+.ble-metric.metric-alert .ble-metric-value {
+  color: #b71c1c;
+}
+
+.ble-details {
+  margin-top: 10px;
+}
+
+.ble-details > summary,
+.collector-section > summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: #37474f;
+  padding: 4px 0;
+}
+
+.ble-details-body {
+  margin-top: 8px;
+}
+
+.ble-cells-summary {
+  margin: 10px 0 6px;
+  font-size: 0.8rem;
+  color: #616161;
+  font-variant-numeric: tabular-nums;
+}
+
+.ble-cells-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(5.2rem, 1fr));
+  gap: 6px;
+}
+
+.ble-cell {
+  background: #fff;
+  border: 1px solid #e0e0e0;
+  border-radius: 4px;
+  padding: 4px 6px;
+  display: flex;
+  flex-direction: column;
+  font-variant-numeric: tabular-nums;
+}
+
+.ble-cell-num {
+  font-size: 0.7rem;
+  color: #757575;
+}
+
+.ble-cell-v {
+  font-size: 0.85rem;
+}
+
+.ble-cell-r {
+  font-size: 0.7rem;
+  color: #757575;
+}
+
+.ble-cell.cell-min {
+  border-color: #42a5f5;
+  background: #e3f2fd;
+}
+
+.ble-cell.cell-max {
+  border-color: #ef5350;
+  background: #ffebee;
+}
+
+.ble-chart-section {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid #e0e0e0;
+}
+
+.ble-series-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.ble-series-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid #bdbdbd;
+  border-radius: 16px;
+  background: #fff;
+  color: #424242;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.ble-series-chip[aria-pressed="true"] {
+  border-color: #37474f;
+  background: #eceff1;
+  font-weight: 600;
+}
+
+.ble-chip-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+}
+
+.collector-section {
+  border-top: 1px solid #e0e0e0;
+  margin-top: 10px;
+  padding-top: 8px;
+}
+
+.collector-subheading {
+  margin: 10px 0 4px;
+  font-weight: 600;
+  font-size: 0.85rem;
+  color: #424242;
+}
+
+.collector-cfg-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.collector-cfg-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.8rem;
+  color: #424242;
+}
+
+.collector-mac-lists {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.mac-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.mac-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: #eceff1;
+  font-size: 0.8rem;
+  font-family: monospace;
+}
+
+.mac-chip-remove {
+  border: 0;
+  background: transparent;
+  color: #616161;
+  cursor: pointer;
+  padding: 0 2px;
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.mac-add-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.mac-add-row input[type="text"] {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.collector-cfg-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.collector-scan-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.scan-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border: 1px solid #e0e0e0;
+  border-radius: 4px;
+  background: #fafafa;
+}
+
+.scan-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.scan-meta {
+  font-size: 0.78rem;
+  color: #757575;
+  overflow-wrap: anywhere;
+}
+
+.scan-actions {
+  display: flex;
+  gap: 6px;
+  flex: none;
+}
+
+.collector-events-toolbar {
+  margin: 6px 0;
+}
+
+.collector-events-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.82rem;
+}
+
+.collector-event-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 4px 6px;
+  border-bottom: 1px solid #eeeeee;
+}
+
+.event-time {
+  color: #757575;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.event-src {
+  padding: 0 5px;
+  border-radius: 3px;
+  background: #eceff1;
+  font-weight: 600;
+  font-size: 0.75rem;
+}
+
+.event-detail {
+  color: #424242;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+  .ble-primary,
+  .ble-kv-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .collector-cfg-grid,
+  .collector-mac-lists {
+    grid-template-columns: 1fr;
+  }
+
+  .ble-chart-wrap {
+    height: 220px;
+  }
+}

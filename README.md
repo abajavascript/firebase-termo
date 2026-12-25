@@ -10,6 +10,17 @@ An open card shows `sensorsList/{id}/ip` and whatever fields exist in `sensorsLi
 
 A device is a light controller when `diagnostics.deviceType` is listed in `LIGHT_DEVICE_TYPES` (`scripts/light.js`) or when `sensors/{id}/last` has a relay state `r` and no temperature `t`. The `ip` field does not affect the type.
 
+## Energy collector (`Esp32-Energy-Collector`)
+
+A device is an energy collector when `diagnostics.deviceType` is `Esp32-Energy-Collector` (`COLLECTOR_DEVICE_TYPES` in `scripts/energy.js`), or as a fallback when `sensors/{id}/last` has `devices` and `online` without `r` or `t`.
+
+- **BLE devices**: read from `sensors/{esp}/devices/{ble}/info` and `last` (JK BMS and Atorch AC meters). Custom display names are stored separately at `sensors/{esp}/names/{ble}` so firmware updates to `info` do not overwrite them.
+- **Daily charts**: read on demand from `energy/{esp}/{ble}/yyyy/mm/dd` only when the card is open. Today's chart is appended from `devices/{ble}/last`, and missed hours are fetched on reopen or tab resume.
+- **Commands**: `refresh`, `rescan`, `live:<seconds>:<minutes>`, `live:off`, `save-config`, `load-config` are sent to `commands/{MAC}` (with colons), and `Done ...` / `Error ...` replies are displayed in the card.
+- **Configuration & scan**: `sensors/{esp}/config` (`pollInterval`, `scanInterval`, `scanDuration`, `add`, `ignore`) and `sensors/{esp}/scan`.
+- **Events**: latest entries from `sensors/{esp}/events/yyyy/mm/dd/...` and `sensors/{esp}/events/ms/...`.
+- Deleting a collector card also removes `energy/{id}`.
+
 ## Card order
 
 On a phone, drag the handle on the left of a card to change the order. The new order is saved and stays after reload.
