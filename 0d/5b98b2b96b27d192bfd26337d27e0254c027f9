@@ -1,0 +1,32 @@
+scripts/index.js
+  s_a1072af55274b3::t_285b656328e035 109-110,114-115
+  s_a1072af55274b3::t_0f4b1e40d3d9b6 88-93
+  s_a1072af55274b3::t_956db27e506272 205-209
+index.html
+  s_a1072af55274b3::t_035ad8f78bd220 208
+scripts/device-info.js
+  s_a1072af55274b3::t_dac0a21a8330fc 217,219-223
+  s_a1072af55274b3::t_4c0b01690a6934 1-216,218,224-269
+scripts/light.js
+  s_a1072af55274b3::t_79f98b9e9c15d2 37-40,42-43
+index.css
+  s_a1072af55274b3::t_45424f4c111012 709-824
+README.md
+  s_a1072af55274b3::t_ba0225ea80603f 7-12
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0d5b98b2b96b27d192bfd26337d27e0254c027f9",
+  "prompts": {},
+  "sessions": {
+    "s_a1072af55274b3": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "0c89d103-1e10-4af3-a7c4-7ea9440a0e68",
+        "model": "auto-smart"
+      },
+      "human_author": "ABA JavaScript <abajavascript@gmail.com>"
+    }
+  }
+}
