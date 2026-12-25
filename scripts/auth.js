@@ -180,7 +180,7 @@ function fbSaveSchedules(sensorId, schedules) {
 }
 
 // delete sensor information
-function fbDeleteSensor(sensorId) {
+function fbDeleteSensor(sensorId, options) {
   return new Promise((resolve, reject) => {
     if (!sensorId) return reject(`Empty Sensor Identifier`);
     
@@ -189,6 +189,7 @@ function fbDeleteSensor(sensorId) {
     delPath['sensors/' + sensorId] = null;
     delPath['sensorsList/' + sensorId] = null;
     delPath['uptime/' + sensorId] = null;
+    if (options && options.isCollector) delPath['energy/' + sensorId] = null;
 
     db.ref().update(delPath).then(() => {
       resolve("Successfully deleted");

@@ -45,6 +45,7 @@ const accountDetails = document.querySelector('.account-details');
 initDragSort(sensorList, '.drag-handle');
 initCardToggle(sensorList);
 initLightControls(sensorList);
+initCollectorControls(sensorList);
 
 const setupUI = (user) => {
   if (user) {
@@ -75,6 +76,7 @@ const setupSensors = (data) => {
         console.log(`Sensor ${sensorData.sensorId} was removed from database`);
         sensorData.li.remove();
         clearLightRuntime(sensorData);
+        clearCollectorRuntime(sensorData);
         sensorData.fbSensorValueListener.forEach(ref => db.ref(ref).off());
         destroySensorChart(sensorData);
         return false;
@@ -88,6 +90,7 @@ const setupSensors = (data) => {
       const existing = sensorEntry(sensorId);
       if (existing) {//already added Sensors only take new list data
         if (!existing.isLight && listEntryIsLight(data[sensorId])) ensureLightCard(existing);
+        if (!existing.isCollector && listEntryIsCollector(data[sensorId])) ensureCollectorCard(existing);
         renderDeviceInfo(existing, data[sensorId]);
         return;
       }
@@ -108,11 +111,12 @@ const setupSensors = (data) => {
       sensorsDataArray.push(sensorData);
       renderDeviceInfo(sensorData, data[sensorId]);
       if (listEntryIsLight(data[sensorId])) ensureLightCard(sensorData);
+      if (listEntryIsCollector(data[sensorId])) ensureCollectorCard(sensorData);
       //add data listeners for sensor
       db.ref('sensors/' + sensorId + '/last').on('value', snapshot => {
         sensorSummaryDataReceived(sensorId, { last: snapshot.val() }, li);
-        //the first reading tells a light from a thermometer, so the chart waits for it
-        if (!sensorData.isLight && sensorData.chartDay == null) loadChartDay(sensorData, new Date());
+        //the first reading tells a light or collector from a thermometer, so the chart waits for it
+        if (!sensorData.isLight && !sensorData.isCollector && sensorData.chartDay == null) loadChartDay(sensorData, new Date());
       });
       db.ref('sensors/' + sensorId + '/info').on('value', snapshot => {
         sensorSummaryDataReceived(sensorId, { info: snapshot.val() }, li);
@@ -127,6 +131,7 @@ const setupSensors = (data) => {
     //detach all firebase listeners
     sensorsDataArray.forEach(sensorData => {
       clearLightRuntime(sensorData);
+      clearCollectorRuntime(sensorData);
       sensorData.fbSensorValueListener.forEach(ref => db.ref(ref).off());
       destroySensorChart(sensorData);
     })
@@ -151,6 +156,7 @@ function createSensorLiElement(sensorId, sensorMac) {
           <b class="last-temp-value"></b>
           <span class="relay-unknown" hidden>Немає стану реле</span>
           <span class="relay-toggles"></span>
+          <span class="collector-summary"></span>
         </span>
         <span class="tile-time last-time-value"></span>
         <i class="material-icons tile-chevron">expand_more</i>
@@ -202,6 +208,7 @@ function createSensorLiElement(sensorId, sensorMac) {
             <button type="button" class="btn-small waves-effect waves-light schedule-save">Зберегти розклад</button>
           </div>
         </div>
+        <div class="collector-panel"></div>
         <div class="device-info">
           <p class="device-info-heading">Device Information</p>
           <p class="device-info-empty">Пристрій ще не передав IP або діагностику.</p>
@@ -215,11 +222,16 @@ function createSensorLiElement(sensorId, sensorMac) {
   document.querySelector(`#refresh-sensor-${sensorId}`).addEventListener('click', function (e) {
     e.preventDefault();
     e.stopPropagation();
-    let li = this;
-    li.children[0].classList.add('rotate360');
+    let link = this;
+    link.children[0].classList.add('rotate360');
     setTimeout(() => {
-      li.children[0].classList.remove('rotate360');
+      link.children[0].classList.remove('rotate360');
     }, 1000);
+    const entry = sensorEntry(sensorId);
+    if (entry && entry.isCollector && typeof sendCollectorCommand === 'function') {
+      sendCollectorCommand(entry, 'refresh');
+      return;
+    }
     fbRefreshSensor(sensorMac).then(msg => {
       console.log(msg);
     }).catch(msg => {
@@ -234,9 +246,10 @@ function createSensorLiElement(sensorId, sensorMac) {
 
   document.querySelector(`#delete-sensor-${sensorId}`).addEventListener('click', (e) => {
     e.preventDefault();
+    const entry = sensorEntry(sensorId);
     confirmDialog(`Ви впевнені що хочете вилучити сенсор ${sensorId}?`).then((result) => {
       if (result) {
-        fbDeleteSensor(sensorId).then(msg => {
+        fbDeleteSensor(sensorId, { isCollector: !!(entry && entry.isCollector) }).then(msg => {
           alert(msg);
         }).catch(msg => {
           alert(msg);
@@ -281,6 +294,8 @@ function editSensorInfo(sensorId, li) {
   updateSensorForm.sensorType.value = el.sensorType || '';
   updateSensorForm.tempMin.value = el.tempMin != null ? el.tempMin : (isThermometer(el) ? DEFAULT_TEMP_MIN : '');
   updateSensorForm.tempMax.value = el.tempMax != null ? el.tempMax : (isThermometer(el) ? DEFAULT_TEMP_MAX : '');
+  const limitsRow = document.querySelector('#temp-limits-row');
+  if (limitsRow) limitsRow.hidden = !!(el && el.isCollector);
   updateSensorForm.querySelectorAll('label').forEach(el => el.classList.add('active'));
   M.Modal.getInstance(modal).open();
 };
@@ -300,21 +315,24 @@ function sensorSummaryDataReceived(sensorId, sensorData, li) {
     const stale = !!(instant && prevAt && instant.getTime() < prevAt);
     const relay = normalizeRelayString(last.r);
     const lightReading = relay != null && finiteNumber(last.t) == null;
+    const collectorReading = !lightReading && ((entry && entry.isCollector) || readingIsCollector(last));
     if (!stale) {
       const timeText = instant ? formatBrowserDateTime(instant) : (last.time ? String(last.time) : '');
-      if (!lightReading) {
+      if (!lightReading && !collectorReading) {
         li.querySelectorAll('.last-temp-value').forEach(el => { el.textContent = formatSensorReading(last); });
       }
       li.querySelectorAll('.last-time-value').forEach(el => { el.textContent = timeText; });
       rememberLastInstant(li, instant, last.time);
       const temp = finiteNumber(last.t);
-      if (!lightReading && temp != null) li.dataset.lastTemp = String(temp);
+      if (!lightReading && !collectorReading && temp != null) li.dataset.lastTemp = String(temp);
       else delete li.dataset.lastTemp;
     }
     if (entry) {
       entry.lastReading = last;
       if (lightReading) {
         if (!stale) applyRelayReading(entry, relay);
+      } else if (collectorReading) {
+        if (!stale) applyCollectorSummary(entry, last);
       } else {
         paintTemperatureRange(entry);
         updateChartLimits(entry);
@@ -322,7 +340,7 @@ function sensorSummaryDataReceived(sensorId, sensorData, li) {
       }
     }
     const temp = finiteNumber(last.t);
-    if (!lightReading && !stale && last.h == null && last.time && temp != null) {
+    if (!lightReading && !collectorReading && !stale && last.h == null && last.time && temp != null) {
       loadPointHumidity(sensorId, last, li);
     }
   }
@@ -347,7 +365,7 @@ function sensorSummaryDataReceived(sensorId, sensorData, li) {
 }
 
 function isThermometer(entry) {
-  if (!entry || entry.isLight) return false;
+  if (!entry || entry.isLight || entry.isCollector) return false;
   if (finiteNumber(entry.li && entry.li.dataset.lastTemp) != null) return true;
   return entry.sensorType === 'DS18B20' || entry.sensorType === 'DHT22';
 }
@@ -511,7 +529,7 @@ function chartOptions(bounds) {
 }
 
 function showTemperatureChart(entry, points, bounds) {
-  if (entry.isLight) return;
+  if (entry.isLight || entry.isCollector) return;
   const canvas = entry.li.querySelector('.single-sensor-chart');
   if (!canvas) return;
   const datasets = buildTemperatureDatasets(entry, points, bounds);
@@ -590,7 +608,7 @@ function mergeChartPoints(entry, points) {
 // sensors/{id}/last can lag behind the day folder, so today's open chart is reread once a minute.
 function refreshTodayCharts() {
   sensorsDataArray.forEach(entry => {
-    if (entry.isLight || !entry.temperaturesChart || !isChartToday(entry)) return;
+    if (entry.isLight || entry.isCollector || !entry.temperaturesChart || !isChartToday(entry)) return;
     const token = entry.chartRequest;
     const bounds = localDayBounds(new Date(entry.chartDay));
     readTemperatureFolders(
@@ -639,7 +657,7 @@ function loadChartDay(entry, dayDate) {
   entry.chartDay = bounds.start.getTime();
   syncChartNav(entry);
   readTemperatureFolders(entry.sensorId, kyivFoldersForLocalDay(bounds), bounds.start.getTime(), bounds.end.getTime()).then(points => {
-    if (entry.chartRequest !== requestId || entry.isLight) return;
+    if (entry.chartRequest !== requestId || entry.isLight || entry.isCollector) return;
     showTemperatureChart(entry, points, bounds);
     if (entry.lastReading) upsertTodayPoint(entry, entry.lastReading);
   }).catch(err => console.log(err.message));
@@ -662,6 +680,9 @@ document.addEventListener('DOMContentLoaded', function () {
 setInterval(refreshSensorStatuses, STATUS_REFRESH_MS);
 setInterval(refreshTodayCharts, CHART_REFRESH_MS);
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') refreshTodayCharts();
+  if (document.visibilityState === 'visible') {
+    refreshTodayCharts();
+    if (typeof refreshOpenCollectors === 'function') refreshOpenCollectors();
+  }
 });
 

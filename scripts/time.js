@@ -55,8 +55,9 @@ function zoneOffsetMs(utcMs, timeZone) {
   return asUtc - utcMs;
 }
 
-function kyivWallTimeToDate(year, month, day, hour, minute) {
-  const utcGuess = Date.UTC(year, month - 1, day, hour, minute, 0);
+function kyivWallTimeToDate(year, month, day, hour, minute, second) {
+  const sec = second == null ? 0 : second;
+  const utcGuess = Date.UTC(year, month - 1, day, hour, minute, sec);
   const offset = zoneOffsetMs(utcGuess, DEVICE_TIME_ZONE);
   let instant = utcGuess - offset;
   const offsetAtInstant = zoneOffsetMs(instant, DEVICE_TIME_ZONE);
@@ -66,20 +67,26 @@ function kyivWallTimeToDate(year, month, day, hour, minute) {
 
 function parseDeviceTime(value) {
   if (value == null || value === '') return null;
-  const match = /^(\d{4})\/(\d{2})\/(\d{2})\/(\d{2})\/(\d{2})$/.exec(String(value).trim());
+  const match = /^(\d{4})\/(\d{2})\/(\d{2})\/(\d{2})\/(\d{2})(?:\/(\d{2}))?$/.exec(String(value).trim());
   if (!match) return null;
   const month = +match[2];
   const day = +match[3];
   const hour = +match[4];
   const minute = +match[5];
-  if (month < 1 || month > 12 || day < 1 || day > 31 || hour > 23 || minute > 59) return null;
-  return kyivWallTimeToDate(+match[1], month, day, hour, minute);
+  const second = match[6] == null ? 0 : +match[6];
+  if (month < 1 || month > 12 || day < 1 || day > 31 || hour > 23 || minute > 59 || second > 59) return null;
+  return kyivWallTimeToDate(+match[1], month, day, hour, minute, second);
 }
 
 function formatBrowserDateTime(date) {
   const pad = n => ('0' + n).slice(-2);
   return date.getFullYear() + '.' + pad(date.getMonth() + 1) + '.' + pad(date.getDate())
     + ' ' + pad(date.getHours()) + ':' + pad(date.getMinutes());
+}
+
+function formatBrowserDateTimeSeconds(date) {
+  const pad = n => ('0' + n).slice(-2);
+  return formatBrowserDateTime(date) + ':' + pad(date.getSeconds());
 }
 
 function browserDayPath(date) {
