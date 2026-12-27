@@ -1,0 +1,43 @@
+README.md
+  s_c18762e904beac::t_d9d7ce21e18fe3 21
+scripts/energy.js
+  s_c18762e904beac::t_84cc21633d0f39 1307,1437-1444
+  s_c18762e904beac::t_65d170a4547dd2 91,94
+  s_c18762e904beac::t_003953d30ac569 168-187,1318,1323
+  s_c18762e904beac::t_4167f3e13c0bf6 68-69,1273-1274,1278-1279,1284,1300,1308,1333-1334
+  s_c18762e904beac::t_4ad8aeadd46770 42
+  s_c18762e904beac::t_d1e6bd57388eb2 151-152
+  s_c18762e904beac::t_4f2af9d0fc7b96 989-992
+  s_c18762e904beac::t_86e8ce5e4f8119 237
+  s_c18762e904beac::t_872bccd3a17192 1485
+  s_c18762e904beac::t_786078a7ea9134 1309,1324,1563-1575
+  s_c18762e904beac::t_f1a1df6c144c73 956
+  s_c18762e904beac::t_1d14cbf0f33341 1270-1272
+  s_c18762e904beac::t_63f7ce9bdd1b4f 1275-1277
+  s_c18762e904beac::t_54c62efd2a06c7 1280-1283
+  s_c18762e904beac::t_0e41c776de3371 1297-1299
+  s_c18762e904beac::t_be1b5fd9db45cc 1301-1306
+  s_c18762e904beac::t_7a4ff247b1307b 1317
+  s_c18762e904beac::t_3af3dfed974af2 1319-1322
+  s_c18762e904beac::t_977241922d364b 1325-1327,1330-1332
+  s_c18762e904beac::t_d7f6b7df841056 1265-1267,1269,1286-1290,1292-1296,1311-1313,1328-1329
+scripts/index.js
+  s_c18762e904beac::t_5eefdfd65380d8 685-689
+  s_c18762e904beac::t_e75c8d5fdc3740 608-609,611,613
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "145b4d17a0f1e9f7e9deb9cd0af966fd6a461479",
+  "prompts": {},
+  "sessions": {
+    "s_c18762e904beac": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "ff801f11-cb7d-40b6-a54a-a597eda933a8",
+        "model": "auto-smart"
+      },
+      "human_author": "ABA JavaScript <abajavascript@gmail.com>"
+    }
+  }
+}
