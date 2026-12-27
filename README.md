@@ -15,6 +15,8 @@ A device is a light controller when `diagnostics.deviceType` is listed in `LIGHT
 A device is an energy collector when `diagnostics.deviceType` is `Esp32-Energy-Collector` (`COLLECTOR_DEVICE_TYPES` in `scripts/energy.js`), or as a fallback when `sensors/{id}/last` has `devices` and `online` without `r` or `t`.
 
 - **BLE devices**: read from `sensors/{esp}/devices/{ble}/info` and `last` (JK BMS and Atorch AC meters). Custom display names are stored separately at `sensors/{esp}/names/{ble}` so firmware updates to `info` do not overwrite them.
+- **BMS settings**: a JK BMS card shows `sensors/{esp}/devices/{ble}/settings` in a collapsed, read-only "Налаштування BMS" section. The board writes this node after its first BMS read (and after each of its restarts) and when a setting changes, so `time` is when it was written, not when it was last checked. Without the node (older firmware) the section is hidden; missing fields are skipped.
+- **Atorch raw values**: `last.price` and `last.stby` are shown as raw meter numbers without units, because their scale is unknown.
 - **Daily charts**: read on demand from `energy/{esp}/{ble}/yyyy/mm/dd` only when the card is open. Today's chart is appended from `devices/{ble}/last`, and missed hours are fetched on reopen or tab resume.
 - **Commands**: `refresh`, `rescan`, `live:<seconds>:<minutes>`, `live:off`, `save-config`, `load-config` are sent to `commands/{MAC}` (with colons), and `Done ...` / `Error ...` replies are displayed in the card.
 - **Configuration & scan**: `sensors/{esp}/config` (`pollInterval`, `scanInterval`, `scanDuration`, `add`, `ignore`) and `sensors/{esp}/scan`.
