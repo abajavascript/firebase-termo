@@ -39,6 +39,7 @@ function initCollectorControls(list) {
   list.addEventListener('tile-toggle', onCollectorTileToggle);
   list.addEventListener('click', onCollectorClick);
   list.addEventListener('change', onCollectorChange);
+  list.addEventListener('input', onCollectorInput);
 }
 
 function ensureCollectorCard(entry) {
@@ -64,8 +65,8 @@ function ensureCollectorCard(entry) {
       cmdTimer: null,
       cmdTick: null,
       cmdStatus: null,
-      eventsLoaded: false,
-      eventsLoading: false
+      cmdSub: null,
+      eventSubs: {}
     };
     renderCollectorShell(entry);
     if (entry.li.classList.contains('open')) openCollectorCard(entry);
@@ -87,13 +88,14 @@ function applyCollectorSummary(entry, last) {
 
 function clearCollectorRuntime(entry) {
   if (!entry || !entry.collector) return;
+  entry.collector.open = false;
   detachCollectorSubs(entry);
   clearCollectorCommandTimer(entry);
+  syncCollectorEventSubs(entry);
   Object.keys(entry.collector.bleStates).forEach(ble => {
     destroyBleChart(entry.collector.bleStates[ble]);
   });
   entry.collector.bleStates = {};
-  entry.collector.open = false;
 }
 
 function detachCollectorSubs(entry) {
@@ -124,7 +126,6 @@ function openCollectorCard(entry) {
   if (!c || c.open) return;
   c.open = true;
   const id = entry.sensorId;
-  const mac = commandKey(id, entry.sensorMac);
 
   addCollectorSub(entry, 'sensors/' + id + '/devices', snapshot => {
     c.devices = snapshot.val() || {};
@@ -147,9 +148,8 @@ function openCollectorCard(entry) {
     c.scan = snapshot.val();
     renderCollectorScan(entry);
   });
-  addCollectorSub(entry, 'commands/' + mac, snapshot => {
-    onCollectorCommandValue(entry, snapshot.val());
-  });
+  syncCollectorCommandSub(entry);
+  syncCollectorEventSubs(entry);
 
   // Catch up missed hours for already loaded today charts
   Object.keys(c.bleStates).forEach(ble => {
@@ -165,7 +165,26 @@ function closeCollectorCard(entry) {
   if (!c || !c.open) return;
   c.open = false;
   detachCollectorSubs(entry);
-  clearCollectorCommandTimer(entry);
+  syncCollectorCommandSub(entry);
+  syncCollectorEventSubs(entry);
+}
+
+// The reply is also needed while the card is closed: the header icon sends commands from there.
+function syncCollectorCommandSub(entry) {
+  const c = entry.collector;
+  const wanted = c.open || !!c.cmdPending;
+  if (wanted && !c.cmdSub) {
+    const sub = {
+      path: 'commands/' + commandKey(entry.sensorId, entry.sensorMac),
+      fn: snapshot => onCollectorCommandValue(entry, snapshot.val())
+    };
+    c.cmdSub = sub;
+    db.ref(sub.path).on('value', sub.fn, err => console.log(err && err.message ? err.message : err));
+  } else if (!wanted && c.cmdSub) {
+    const sub = c.cmdSub;
+    c.cmdSub = null;
+    db.ref(sub.path).off('value', sub.fn);
+  }
 }
 
 function refreshOpenCollectors() {
@@ -215,9 +234,7 @@ function renderCollectorShell(entry) {
     </details>
   `;
   const eventsDetails = panel.querySelector('.collector-events-section');
-  eventsDetails.addEventListener('toggle', () => {
-    if (eventsDetails.open) loadCollectorEvents(entry);
-  });
+  eventsDetails.addEventListener('toggle', () => syncCollectorEventSubs(entry));
 }
 
 // ---------- Formatting helpers ----------
@@ -936,6 +953,7 @@ function clearCollectorCommandTimer(entry) {
   c.cmdTick = null;
   c.cmdPending = null;
   setCollectorCommandButtonsDisabled(entry, false);
+  syncCollectorCommandSub(entry);
 }
 
 function setCollectorCommandButtonsDisabled(entry, disabled) {
@@ -968,7 +986,10 @@ function sendCollectorCommand(entry, command, onDone) {
   setCollectorCommandButtonsDisabled(entry, true);
   paintCollectorCommandStatus(entry, 'pending', 'Надсилання ' + command + '...');
 
-  fbSendCommand(mac, command).then(() => {
+  const sent = fbSendCommand(mac, command);
+  // Only after the write: the listener then starts with this command, not with the previous reply.
+  syncCollectorCommandSub(entry);
+  sent.then(() => {
     if (c.cmdPending !== command) return;
     paintCollectorCommandStatus(entry, 'pending', 'Виконується ' + command + ' (0 с)...');
     c.cmdTick = setInterval(() => {
@@ -1004,8 +1025,6 @@ function onCollectorCommandValue(entry, value) {
     const cb = c.cmdOnDone;
     clearCollectorCommandTimer(entry);
     paintCollectorCommandStatus(entry, ok ? 'ok' : 'error', cmd + ': ' + text);
-    const eventsDetails = entry.li.querySelector('.collector-events-section');
-    if (eventsDetails && eventsDetails.open) loadCollectorEvents(entry);
     if (typeof cb === 'function') cb(ok, text);
   }
 }
@@ -1243,50 +1262,74 @@ function saveCollectorConfig(entry) {
 
 // ---------- Events journal ----------
 
-function loadCollectorEvents(entry) {
+// Listeners live only while both the card and the journal section are open. After the first load
+// Firebase sends only new events. Runs every minute too, to move the range of days after midnight.
+function syncCollectorEventSubs(entry) {
   const c = entry.collector;
-  if (!c || c.eventsLoading) return;
-  c.eventsLoading = true;
-  const box = entry.li.querySelector('.collector-events-body');
-  if (box) box.innerHTML = '<p class="collector-empty">Завантаження журналу...</p>';
-
-  const now = new Date();
-  const folders = [];
-  for (let i = 0; i < COLLECTOR_EVENTS_DAYS; i++) {
-    folders.push(kyivDayFolder(addLocalDays(now, -i)));
+  const section = entry.li.querySelector('.collector-events-section');
+  const wanted = {};
+  if (c.open && section && section.open) {
+    const base = 'sensors/' + entry.sensorId + '/events/';
+    const now = new Date();
+    for (let i = 0; i < COLLECTOR_EVENTS_DAYS; i++) {
+      wanted[base + kyivDayFolder(addLocalDays(now, -i)).path] = collectTimedEvents;
+    }
+    wanted[base + 'ms'] = collectUntimedEvents;
   }
 
-  const reads = folders.map(folder => new Promise(resolve => {
-    db.ref('sensors/' + entry.sensorId + '/events/' + folder.path).once('value', snapshot => {
-      resolve(collectTimedEvents(snapshot.val()));
-    }, () => resolve([]));
-  }));
-  reads.push(new Promise(resolve => {
-    db.ref('sensors/' + entry.sensorId + '/events/ms').once('value', snapshot => {
-      resolve(collectUntimedEvents(snapshot.val()));
-    }, () => resolve([]));
-  }));
-
-  Promise.all(reads).then(groups => {
-    c.eventsLoading = false;
-    c.eventsLoaded = true;
-    const untimed = groups.pop();
-    const timed = [];
-    groups.forEach(list => list.forEach(ev => timed.push(ev)));
-    timed.sort((a, b) => b.sortMs - a.sortMs);
-    untimed.sort((a, b) => b.seq - a.seq);
-    const combined = timed.concat(untimed).slice(0, COLLECTOR_EVENTS_LIMIT);
-    renderCollectorEvents(entry, combined);
-  }).catch(err => {
-    c.eventsLoading = false;
-    if (box) {
-      box.textContent = '';
-      const p = document.createElement('p');
-      p.className = 'collector-empty';
-      p.textContent = 'Помилка завантаження журналу: ' + (err && err.message ? err.message : err);
-      box.appendChild(p);
-    }
+  Object.keys(c.eventSubs).forEach(path => {
+    if (wanted[path]) return;
+    db.ref(path).off('value', c.eventSubs[path].fn);
+    delete c.eventSubs[path];
   });
+
+  const added = Object.keys(wanted).filter(path => !c.eventSubs[path]);
+  if (!added.length) return;
+  const box = entry.li.querySelector('.collector-events-body');
+  if (box && !box.querySelector('.collector-events-list')) {
+    box.innerHTML = '<p class="collector-empty">Завантаження журналу...</p>';
+  }
+  // All are registered before the first listener starts, so nothing is drawn from a part of the days.
+  added.forEach(path => {
+    const sub = { events: null, fn: null };
+    sub.fn = snapshot => {
+      sub.events = wanted[path](snapshot.val());
+      showCollectorEvents(entry);
+    };
+    c.eventSubs[path] = sub;
+  });
+  added.forEach(path => {
+    const sub = c.eventSubs[path];
+    db.ref(path).on('value', sub.fn, err => {
+      console.log(err && err.message ? err.message : err);
+      sub.events = [];
+      showCollectorEvents(entry);
+    });
+  });
+}
+
+function syncOpenCollectorEvents() {
+  sensorsDataArray.forEach(entry => {
+    if (entry.collector) syncCollectorEventSubs(entry);
+  });
+}
+
+function reloadCollectorEvents(entry) {
+  const c = entry.collector;
+  Object.keys(c.eventSubs).forEach(path => db.ref(path).off('value', c.eventSubs[path].fn));
+  c.eventSubs = {};
+  const box = entry.li.querySelector('.collector-events-body');
+  if (box) box.textContent = '';
+  syncCollectorEventSubs(entry);
+}
+
+function showCollectorEvents(entry) {
+  const subs = Object.values(entry.collector.eventSubs);
+  if (!subs.length || subs.some(sub => !sub.events)) return;
+  const all = [].concat(...subs.map(sub => sub.events));
+  const timed = all.filter(ev => ev.timed).sort((a, b) => b.sortMs - a.sortMs);
+  const untimed = all.filter(ev => !ev.timed).sort((a, b) => b.seq - a.seq);
+  renderCollectorEvents(entry, timed.concat(untimed).slice(0, COLLECTOR_EVENTS_LIMIT));
 }
 
 function collectTimedEvents(node) {
@@ -1391,8 +1434,14 @@ function onCollectorClick(e) {
   // Settings buttons
   if (e.target.closest('.collector-cfg-read')) {
     e.preventDefault();
-    entry.collector.configDirty = false;
-    sendCollectorCommand(entry, 'save-config');
+    // Firebase sends no event when the board writes the same config, so the form is reset on the reply.
+    sendCollectorCommand(entry, 'save-config', ok => {
+      if (!ok) return;
+      const c = entry.collector;
+      c.configDirty = false;
+      c.draftConfig = normalizeConfig(c.config);
+      renderCollectorSettings(entry);
+    });
     return;
   }
   if (e.target.closest('.collector-cfg-save')) {
@@ -1433,7 +1482,7 @@ function onCollectorClick(e) {
   // Events refresh
   if (e.target.closest('.collector-events-refresh')) {
     e.preventDefault();
-    loadCollectorEvents(entry);
+    reloadCollectorEvents(entry);
     return;
   }
 
@@ -1509,6 +1558,19 @@ function onCollectorClick(e) {
     const points = isBleChartToday(st) ? st.todayPoints : (st.dayCache[dayKey] || []);
     renderBleChart(bleCard, st, points, bounds);
   }
+}
+
+// Typed intervals go to the draft at once, because editing the MAC lists redraws the form from it.
+function onCollectorInput(e) {
+  const li = e.target.closest('.sensors > li.is-collector');
+  const entry = li && sensorEntry(li.dataset.sensorId);
+  const c = entry && entry.collector;
+  if (!c || !c.draftConfig) return;
+  const fields = { 'cfg-poll': 'pollInterval', 'cfg-scan-int': 'scanInterval', 'cfg-scan-dur': 'scanDuration' };
+  const cls = Object.keys(fields).find(name => e.target.classList.contains(name));
+  if (!cls) return;
+  c.draftConfig[fields[cls]] = e.target.value;
+  c.configDirty = true;
 }
 
 function onCollectorChange(e) {

@@ -605,9 +605,12 @@ function mergeChartPoints(entry, points) {
   showLatestChartPoint(entry, data[data.length - 1]);
 }
 
-// sensors/{id}/last can lag behind the day folder, so today's open chart is reread once a minute.
+// sensors/{id}/last can lag behind the day folder, so today's chart is reread once a minute.
+// Each reread downloads the whole day, so it is done only for open cards in a visible tab.
 function refreshTodayCharts() {
+  if (document.visibilityState !== 'visible') return;
   sensorsDataArray.forEach(entry => {
+    if (!entry.li.classList.contains('open')) return;
     if (entry.isLight || entry.isCollector || !entry.temperaturesChart || !isChartToday(entry)) return;
     const token = entry.chartRequest;
     const bounds = localDayBounds(new Date(entry.chartDay));
@@ -679,6 +682,11 @@ document.addEventListener('DOMContentLoaded', function () {
 
 setInterval(refreshSensorStatuses, STATUS_REFRESH_MS);
 setInterval(refreshTodayCharts, CHART_REFRESH_MS);
+setInterval(syncOpenCollectorEvents, CHART_REFRESH_MS);
+// A card that was closed has missed the rereads
+sensorList.addEventListener('tile-toggle', e => {
+  if (e.detail && e.detail.open) refreshTodayCharts();
+});
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') {
     refreshTodayCharts();
