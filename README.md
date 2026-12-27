@@ -18,7 +18,7 @@ A device is an energy collector when `diagnostics.deviceType` is `Esp32-Energy-C
 - **Daily charts**: read on demand from `energy/{esp}/{ble}/yyyy/mm/dd` only when the card is open. Today's chart is appended from `devices/{ble}/last`, and missed hours are fetched on reopen or tab resume.
 - **Commands**: `refresh`, `rescan`, `live:<seconds>:<minutes>`, `live:off`, `save-config`, `load-config` are sent to `commands/{MAC}` (with colons), and `Done ...` / `Error ...` replies are displayed in the card.
 - **Configuration & scan**: `sensors/{esp}/config` (`pollInterval`, `scanInterval`, `scanDuration`, `add`, `ignore`) and `sensors/{esp}/scan`.
-- **Events**: latest entries from `sensors/{esp}/events/yyyy/mm/dd/...` and `sensors/{esp}/events/ms/...`.
+- **Events**: latest entries from `sensors/{esp}/events/yyyy/mm/dd/...` and `sensors/{esp}/events/ms/...`, updated live while the journal section is open.
 - Deleting a collector card also removes `energy/{id}`.
 
 ## Card order
