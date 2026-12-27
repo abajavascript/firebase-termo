@@ -10,6 +10,99 @@ const COLLECTOR_EVENTS_DAYS = 7;
 
 const JK_BALANCE_ACTIONS = ['Вимк', 'Заряд', 'Розряд'];
 
+// BMS settings fields: [key, label, unit, digits]. JK_SWITCH marks an on/off permission,
+// which is not the current MOS or balancer state (that is last.chg, last.dsg, last.balAct).
+const JK_SWITCH = 'switch';
+const JK_SETTINGS_GROUPS = [
+  {
+    title: 'Батарея',
+    fields: [
+      ['cellCount', 'Кількість комірок'],
+      ['capacity', 'Номінальна ємність', 'Ah', 1],
+      ['addr', 'Адреса пристрою']
+    ]
+  },
+  {
+    title: 'Напруга комірок',
+    fields: [
+      ['cellOvp', 'Захист від перезаряду (OVP)', 'V', 3],
+      ['cellOvpr', 'Відновлення після OVP', 'V', 3],
+      ['cellUvp', 'Захист від розряду (UVP)', 'V', 3],
+      ['cellUvpr', 'Відновлення після UVP', 'V', 3],
+      ['powerOff', 'Вимкнення BMS', 'V', 3],
+      ['soc100', 'Напруга SOC 100%', 'V', 3],
+      ['soc0', 'Напруга SOC 0%', 'V', 3],
+      ['rcv', 'Напруга заряду (RCV)', 'V', 3],
+      ['rfv', 'Напруга підтримки (RFV)', 'V', 3],
+      ['smartSleepV', 'Напруга Smart Sleep', 'V', 3]
+    ]
+  },
+  {
+    title: 'Балансування',
+    fields: [
+      ['balSw', 'Балансир', JK_SWITCH],
+      ['balStart', 'Початок балансування', 'V', 3],
+      ['balTrig', 'Різниця для балансування', 'V', 3],
+      ['maxBalI', 'Макс. струм балансування', 'A', 1]
+    ]
+  },
+  {
+    title: 'Струм і коротке замикання',
+    fields: [
+      ['chgSw', 'Заряд дозволено', JK_SWITCH],
+      ['dsgSw', 'Розряд дозволено', JK_SWITCH],
+      ['maxChgI', 'Макс. струм заряду', 'A', 1],
+      ['chgOcpDelay', 'Затримка захисту заряду', 'с'],
+      ['chgOcpRec', 'Відновлення заряду', 'с'],
+      ['maxDsgI', 'Макс. струм розряду', 'A', 1],
+      ['dsgOcpDelay', 'Затримка захисту розряду', 'с'],
+      ['dsgOcpRec', 'Відновлення розряду', 'с'],
+      ['scpDelayUs', 'Затримка захисту від КЗ', 'мкс'],
+      ['scpRec', 'Відновлення після КЗ', 'с'],
+      ['precharge', 'Час передзаряду', 'с']
+    ]
+  },
+  {
+    title: 'Температура',
+    fields: [
+      ['chgOtp', 'Перегрів при заряді', '°C', 1],
+      ['chgOtpRec', 'Перегрів при заряді: відновлення', '°C', 1],
+      ['chgUtp', 'Холод при заряді', '°C', 1],
+      ['chgUtpRec', 'Холод при заряді: відновлення', '°C', 1],
+      ['dsgOtp', 'Перегрів при розряді', '°C', 1],
+      ['dsgOtpRec', 'Перегрів при розряді: відновлення', '°C', 1],
+      ['dsgUtp', 'Холод при розряді', '°C', 1],
+      ['dsgUtpRec', 'Холод при розряді: відновлення', '°C', 1],
+      ['mosOtp', 'Перегрів MOS', '°C', 1],
+      ['mosOtpRec', 'Перегрів MOS: відновлення', '°C', 1],
+      ['heatStart', 'Увімкнення підігріву', '°C', 1],
+      ['heatStop', 'Вимкнення підігріву', '°C', 1]
+    ]
+  },
+  {
+    title: 'Інше',
+    fields: [
+      ['smartSleepH', 'Smart Sleep', 'год']
+    ],
+    withCtrl: true
+  }
+];
+
+// Bits of settings.ctrl: [bit, label, text when set, text when clear].
+// Bits 1 and 7 are inverted (set = disabled); bits 10-15 are reserved.
+const JK_CTRL_BITS = [
+  [0, 'Підігрів', 'Увімк', 'Вимк'],
+  [1, 'Датчики температури', 'Вимк', 'Увімк'],
+  [2, 'GPS heartbeat', 'Увімк', 'Вимк'],
+  [3, 'Порт', 'RS485', 'CAN'],
+  [4, 'Дисплей завжди увімкнено', 'Увімк', 'Вимк'],
+  [5, 'Спеціальний зарядний пристрій', 'Увімк', 'Вимк'],
+  [6, 'Smart Sleep', 'Увімк', 'Вимк'],
+  [7, 'Модуль PCL', 'Вимк', 'Увімк'],
+  [8, 'Запис даних за таймером', 'Увімк', 'Вимк'],
+  [9, 'Режим float', 'Увімк', 'Вимк']
+];
+
 const ENERGY_SERIES = {
   jk: [
     { key: 'soc', label: 'SOC', unit: '%', digits: 0, color: '#2e7d32', defaultOn: true },
@@ -308,6 +401,7 @@ function getBleState(entry, ble, type) {
       lastPointMs: 0,
       visibleSeries: saved,
       detailsOpen: false,
+      settingsOpen: false,
       editingName: false
     };
   } else if (states[ble].type !== type) {
@@ -402,6 +496,7 @@ function renderCollectorDevices(entry) {
 
     updateBleCardHeader(card, ble, type, info, last, c.names[ble], ignoredSet.has(ble), st);
     updateBleCardMetrics(card, type, info, last, st);
+    if (type === 'jk') updateBleCardSettings(card, dev.settings, st);
 
     if (!st.chartLoaded) {
       st.chartLoaded = true;
@@ -623,13 +718,94 @@ function updateBleCardMetrics(card, type, info, last, st) {
       ['Частота', fmtNum(last.f, 1, 'Hz')],
       ['cos φ', fmtNum(last.pf, 3)],
       ['Температура', fmtNum(last.t, 0, '°C')],
-      ['Напрацювання', fmtRuntime(last.run)]
+      ['Напрацювання', fmtRuntime(last.run)],
+      // Raw meter numbers, the scale is unknown
+      ['Ціна', fmtNum(last.price)],
+      ['Standby', fmtNum(last.stby)]
     ];
     extraItems.forEach(([label, val]) => {
       if (val != null) extraGrid.appendChild(makeMetricTile(label, val));
     });
     if (extraGrid.children.length) secondary.appendChild(extraGrid);
   }
+}
+
+// Read-only BMS settings. Older firmware has no settings node, then the section is absent.
+function updateBleCardSettings(card, settings, st) {
+  const secondary = card.querySelector('.ble-secondary');
+  let details = secondary.querySelector('details.ble-settings');
+  const groups = jkSettingsGroups(settings);
+  if (!groups.length) {
+    if (details) details.remove();
+    return;
+  }
+
+  if (!details) {
+    details = document.createElement('details');
+    details.className = 'ble-details ble-settings';
+    details.open = !!st.settingsOpen;
+    details.addEventListener('toggle', () => { st.settingsOpen = details.open; });
+    const summary = document.createElement('summary');
+    summary.textContent = 'Налаштування BMS';
+    const newBody = document.createElement('div');
+    newBody.className = 'ble-details-body';
+    details.append(summary, newBody);
+    secondary.appendChild(details);
+  }
+
+  // New readings arrive often, settings rarely: keep the DOM while they are the same
+  const signature = JSON.stringify(settings);
+  if (details.settingsSignature === signature) return;
+  details.settingsSignature = signature;
+
+  const body = details.querySelector('.ble-details-body');
+  body.textContent = '';
+  groups.forEach(group => {
+    const heading = document.createElement('p');
+    heading.className = 'collector-subheading';
+    heading.textContent = group.title;
+    const grid = document.createElement('div');
+    grid.className = 'ble-kv-grid';
+    group.items.forEach(([label, val]) => grid.appendChild(makeMetricTile(label, val)));
+    body.append(heading, grid);
+  });
+
+  if (settings.time) {
+    const instant = parseDeviceTime(settings.time);
+    const saved = document.createElement('p');
+    saved.className = 'ble-cells-summary';
+    saved.textContent = 'Записано: ' + (instant ? formatBrowserDateTime(instant) : String(settings.time));
+    body.appendChild(saved);
+  }
+}
+
+// Groups with at least one known field; missing fields are skipped, 0 is kept
+function jkSettingsGroups(settings) {
+  if (!settings || typeof settings !== 'object') return [];
+  return JK_SETTINGS_GROUPS.map(group => {
+    const items = [];
+    group.fields.forEach(([key, label, unit, digits]) => {
+      const raw = settings[key];
+      const val = unit === JK_SWITCH ? fmtSwitch(raw) : fmtNum(raw, digits, unit);
+      if (val != null) items.push([label, val]);
+    });
+    if (group.withCtrl) items.push(...jkCtrlItems(settings.ctrl));
+    return { title: group.title, items: items };
+  }).filter(group => group.items.length);
+}
+
+function jkCtrlItems(value) {
+  const mask = finiteNumber(value);
+  if (mask == null) return [];
+  return JK_CTRL_BITS.map(([bit, label, whenSet, whenClear]) => (
+    [label, (mask & (1 << bit)) !== 0 ? whenSet : whenClear]
+  ));
+}
+
+function fmtSwitch(value) {
+  const n = typeof value === 'boolean' ? Number(value) : finiteNumber(value);
+  if (n == null) return null;
+  return n ? 'Увімк' : 'Вимк';
 }
 
 // ---------- Daily charts ----------
