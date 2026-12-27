@@ -1,0 +1,26 @@
+scripts/energy.js
+  s_6df759215005ee::t_751a7fa50cf703 100
+  s_6df759215005ee::t_d16825d5f1465b 721-724
+  s_6df759215005ee::t_621b2538a1f3a5 499
+  s_6df759215005ee::t_5d6d381d680581 13-99,101-105
+  s_6df759215005ee::t_7007d141fe7083 733-810
+  s_6df759215005ee::t_709cc09102606a 404
+README.md
+  s_6df759215005ee::t_6538ec02ce9499 18-19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "23883892c774585442b5b0e49ac30ccff45813e7",
+  "prompts": {},
+  "sessions": {
+    "s_6df759215005ee": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "75e34248-901e-44c4-a9fb-92bd4c0e966b",
+        "model": "auto-smart"
+      },
+      "human_author": "ABA JavaScript <abajavascript@gmail.com>"
+    }
+  }
+}
